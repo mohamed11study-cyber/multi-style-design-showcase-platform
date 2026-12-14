@@ -11,49 +11,28 @@ permissions:
 
 jobs:
   import:
-    if: "!contains(github.event.head_commit.message, 'import project from source')"
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.author.name != 'import-bot'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Fetch and unpack project
         run: |
-          curl -sSL -o /tmp/app.zip "https://tmpfiles.org/dl/1797257024.727170e57096bb87/weAYCZutJdTE/multi-style-design-showcase-platform-20553d.zip"
+          set -euo pipefail
+          curl -fsSL -o /tmp/app.zip "https://tmpfiles.org/dl/1797257024.727170e57096bb87/weAYCZutJdTE/multi-style-design-showcase-platform-20553d.zip"
+          ls -l /tmp/app.zip
           mkdir -p /tmp/app
           unzip -q -o /tmp/app.zip -d /tmp/app
           shopt -s dotglob
           cp -r /tmp/app/* .
+          rm -rf .github/workflows/import-project.yml
           ls -la
-
-      - name: Make the database module lazy
-        run: |
-          mkdir -p src/db
-          cat > src/db/index.ts <<'EOF'
-import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
-import * as schema from "./schema";
-
-const globalForDb = globalThis as typeof globalThis & {
-  __pool?: Pool;
-};
-
-const databaseUrl = process.env.DATABASE_URL ?? "postgres://demo:demo@127.0.0.1:5432/demo";
-
-if (!globalForDb.__pool) {
-  globalForDb.__pool = new Pool({ connectionString: databaseUrl, max: 3 });
-}
-
-export const db = drizzle(globalForDb.__pool, { schema });
-EOF
-
       - name: Commit and push
+        continue-on-error: true
         run: |
+          set -euo pipefail
           git config user.name "import-bot"
           git config user.email "import-bot@users.noreply.github.com"
           git add -A
-          if git diff --cached --quiet; then
-            echo "nothing to commit"
-          else
-            git commit -m "import project from source"
-            git push origin HEAD:main
-          fi
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "import project source"
+          git push origin HEAD:main
