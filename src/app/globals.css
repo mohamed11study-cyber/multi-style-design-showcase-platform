@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #09090b;
+}
+
+body {
+  font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Hub chrome scrollbars */
+.hub-scroll::-webkit-scrollbar {
+  height: 0;
+  width: 0;
+}
+.hub-scroll {
+  scrollbar-width: none;
+}
+
+/* Every mini-site lives inside .site-frame: its own scroll container & stacking context */
+.site-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  contain: layout paint;
+  text-align: left;
+  direction: ltr;
+  line-height: normal;
+  letter-spacing: normal;
+  -webkit-font-smoothing: antialiased;
+}
+
+.site-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
