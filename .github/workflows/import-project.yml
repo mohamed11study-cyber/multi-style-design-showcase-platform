@@ -1,0 +1,59 @@
+name: import-project
+
+on:
+  push:
+    paths:
+      - '.github/workflows/import-project.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    if: "!contains(github.event.head_commit.message, 'import project from source')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch and unpack project
+        run: |
+          curl -sSL -o /tmp/app.zip "https://tmpfiles.org/dl/1797257024.727170e57096bb87/weAYCZutJdTE/multi-style-design-showcase-platform-20553d.zip"
+          mkdir -p /tmp/app
+          unzip -q -o /tmp/app.zip -d /tmp/app
+          shopt -s dotglob
+          cp -r /tmp/app/* .
+          ls -la
+
+      - name: Make the database module lazy
+        run: |
+          mkdir -p src/db
+          cat > src/db/index.ts <<'EOF'
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import * as schema from "./schema";
+
+const globalForDb = globalThis as typeof globalThis & {
+  __pool?: Pool;
+};
+
+const databaseUrl = process.env.DATABASE_URL ?? "postgres://demo:demo@127.0.0.1:5432/demo";
+
+if (!globalForDb.__pool) {
+  globalForDb.__pool = new Pool({ connectionString: databaseUrl, max: 3 });
+}
+
+export const db = drizzle(globalForDb.__pool, { schema });
+EOF
+
+      - name: Commit and push
+        run: |
+          git config user.name "import-bot"
+          git config user.email "import-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "import project from source"
+            git push origin HEAD:main
+          fi
